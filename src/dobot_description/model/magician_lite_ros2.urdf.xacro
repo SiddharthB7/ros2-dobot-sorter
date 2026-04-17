@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<robot name="magician_lite" xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!-- Pass-through args -->
+  <xacro:arg name="DOF" default="4"/>
+  <xacro:arg name="tool" default="gripper"/>
+  <xacro:arg name="use_camera" default="false"/>
+
+  <!-- Include your existing file which defines the macro "magician" -->
+  <xacro:include filename="$(find dobot_description)/model/magician_lite.urdf.xacro"/>
+
+  <!-- Root link for the whole robot -->
+  <link name="world"/>
+
+  <!-- Instantiate the robot -->
+  <xacro:magician base_parent="world" prefix="magician"/>
+
+</robot>

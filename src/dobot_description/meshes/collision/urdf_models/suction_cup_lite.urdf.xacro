@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!-- suction cup tool module -->
+  <xacro:macro name="suction_cup_tool" params="parent prefix:=magician xyz:='0 0 0' rpy:='0 0 0'">
+    
+    <!-- tool base link -->
+    <link name="${prefix}_suction_tool">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://dobot_description/meshes/collision/end_tools/suction_cup_collision_part1.dae"/>
+        </geometry>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://dobot_description/meshes/collision/end_tools/suction_cup_collision_part1.dae"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- tool attach joint -->
+    <joint name="${prefix}_suction_tool_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${prefix}_suction_tool"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+
+    <!-- optional extra part -->
+    <link name="${prefix}_suction_tool_tip">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://dobot_description/meshes/collision/end_tools/suction_cup_collision_part2.dae"/>
+        </geometry>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://dobot_description/meshes/collision/end_tools/suction_cup_collision_part2.dae"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${prefix}_suction_tool_tip_joint" type="fixed">
+      <parent link="${prefix}_suction_tool"/>
+      <child link="${prefix}_suction_tool_tip"/>
+      <!-- If part2 needs a local offset relative to part1, put it here -->
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

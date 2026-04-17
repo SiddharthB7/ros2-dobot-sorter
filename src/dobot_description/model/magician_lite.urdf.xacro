@@ -1,0 +1,248 @@
+<?xml version="1.0"?>
+
+<root xmlns:xi="http://www.w3.org/2001/XInclude"
+      xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!-- Args -->
+  <xacro:arg name="DOF" default="4" />
+  <xacro:property name="DOF_property" value="$(arg DOF)"/>
+
+  <xacro:arg name="tool" default="gripper" />
+  <xacro:property name="tool_property" value="$(arg tool)"/>
+
+  <xacro:arg name="use_camera" default="false" />
+
+  <!-- Common macros/types -->
+  <xacro:include filename="$(find dobot_description)/model/dobot_common_lite.urdf.xacro"/>
+
+  <!-- Mesh names (still Magician meshes; kinematics will be Lite) -->
+  <xacro:property name="link_base_mesh" value="magicianBase" />
+  <xacro:property name="link_1_mesh"    value="magicianLink1" />
+  <xacro:property name="link_2_mesh"    value="magicianLink2" />
+  <xacro:property name="link_3_mesh"    value="magicianLink3" />
+  <xacro:property name="link_4_mesh"    value="magicianLink4_default" />
+  <xacro:property name="link_5_mesh"    value="moving_gripper" />
+
+  <!-- ========================= -->
+  <!-- Magician Lite Dimensions  -->
+  <!-- ========================= -->
+  <xacro:property name="link_base_length" value="0.131305" />
+
+  <!-- Lite spec: Rear arm 150mm, Forearm 150mm -->
+  <xacro:property name="link_2_length" value="0.150" />
+  <xacro:property name="link_3_length" value="0.150" />
+
+  <xacro:property name="link_4_length" value="${0.041+0.019}" />
+  <xacro:property name="end_effector_length" value="0.06" />
+
+  <!-- Visual/mesh alignment correction (Magician had hard-coded offsets; tune here if needed) -->
+  <xacro:property name="mesh_alignment_x" value="0.0" />
+
+  <!-- ========================= -->
+  <!-- Joint max velocities (Lite) -->
+  <!-- J1-J3: 300 deg/s, J4: 200 deg/s -->
+  <!-- ========================= -->
+  <xacro:property name="joint_1_velocity" value="${300/180*J_PI}" /> <!-- 5.2359877 rad/s -->
+  <xacro:property name="joint_2_velocity" value="${300/180*J_PI}" />
+  <xacro:property name="joint_3_velocity" value="${300/180*J_PI}" />
+  <xacro:property name="joint_5_velocity" value="${200/180*J_PI}" /> <!-- 3.4906585 rad/s -->
+
+  <!-- Base fixed joint -->
+  <xacro:property name="joint_base" value="joint_base" />
+  <xacro:property name="joint_base_type" value="fixed" />
+  <xacro:property name="joint_base_axis_xyz" value="0 0 0" />
+  <xacro:property name="joint_base_origin_xyz" value="0 0 ${link_base_length}" />
+  <xacro:property name="joint_base_origin_rpy" value="0 0 0" />
+
+  <!-- ========================= -->
+  <!-- Joint 1 (J1): Base Yaw    -->
+  <!-- Lite spec: -135 to +135   -->
+  <!-- ========================= -->
+  <xacro:property name="joint_1" value="joint_1" />
+  <xacro:property name="joint_1_type" value="revolute" />
+  <xacro:property name="joint_1_axis_xyz" value="0 0 1" />
+  <xacro:property name="joint_1_origin_xyz" value="0 0 0" />
+  <xacro:property name="joint_1_origin_rpy" value="0 0 0" />
+  <xacro:property name="joint_1_lower_limit" value="${-135/180*J_PI}" />
+  <xacro:property name="joint_1_upper_limit" value="${ 135/180*J_PI}" />
+
+  <!-- ========================= -->
+  <!-- Joint 2 (J2): Rear Arm    -->
+  <!-- Lite spec: -5 to +80      -->
+  <!-- ========================= -->
+  <xacro:property name="joint_2" value="joint_2" />
+  <xacro:property name="joint_2_type" value="revolute" />
+  <xacro:property name="joint_2_offset" value="${20/180*J_PI}" />
+  <xacro:property name="joint_2_axis_xyz" value="0 1 0" />
+  <xacro:property name="joint_2_origin_xyz" value="0 0 0.0" />
+  <xacro:property name="joint_2_origin_rpy" value="0 ${0/180*J_PI} 0" />
+  <xacro:property name="joint_2_lower_limit" value="${-5/180*J_PI}" />
+  <xacro:property name="joint_2_upper_limit" value="${80/180*J_PI}" />
+  <xacro:property name="joint_2_base_origin_xyz" value="0 0 0" />
+  <xacro:property name="joint_2_base_origin_rpy" value="0 ${-joint_2_offset} 0" />
+
+  <!-- ========================= -->
+  <!-- Joint 3 (J3): Fore Arm    -->
+  <!-- Lite spec: -10 to +85     -->
+  <!-- Axis FIX: flipped sign    -->
+  <!-- ========================= -->
+  <xacro:property name="joint_3" value="joint_3" />
+  <xacro:property name="joint_3_offset" value="${7/180*J_PI}" />
+  <xacro:property name="joint_3_type" value="revolute" />
+  <xacro:property name="joint_3_axis_xyz" value="0 -1 0" />
+  <xacro:property name="joint_3_origin_xyz" value="0 0.0 ${link_2_length}" />
+  <xacro:property name="joint_3_origin_rpy" value="0 0 0" />
+  <xacro:property name="joint_3_lower_limit" value="${-10/180*J_PI}" />
+  <xacro:property name="joint_3_upper_limit" value="${ 85/180*J_PI}" />
+  <xacro:property name="joint_3_base_origin_xyz"
+                  value="${link_2_length*sin(joint_3_offset)} 0 ${-link_2_length+(link_2_length-link_2_length*cos(joint_3_offset))}" />
+  <xacro:property name="joint_3_base_origin_rpy" value="0 ${-joint_2_offset-joint_3_offset} 0" />
+
+  <!-- ========================= -->
+  <!-- Joint 4 (internal mimic)  -->
+  <!-- ========================= -->
+  <xacro:property name="joint_4" value="joint_4" />
+  <xacro:property name="joint_4_type" value="revolute" />
+  <xacro:property name="joint_4_axis_xyz" value="0 1 0" />
+  <xacro:property name="joint_4_origin_xyz" value="${link_3_length} 0 0" />
+  <xacro:property name="joint_4_origin_rpy" value="0 0 0" />
+  <!-- Safer limits for mimic joint -->
+  <xacro:property name="joint_4_lower_limit" value="${-2*J_PI}" />
+  <xacro:property name="joint_4_upper_limit" value="${ 2*J_PI}" />
+  <xacro:property name="joint_4_base_origin_xyz"
+                  value="${-1*(link_2_length*sin(joint_2_offset)+link_3_length*cos(joint_2_offset+joint_3_offset))} 0 ${link_2_length-1*(link_2_length*cos(joint_2_offset)+link_3_length*sin(joint_2_offset+joint_3_offset))}" />
+  <xacro:property name="joint_4_base_origin_rpy" value="0 0 0" />
+
+  <!-- ========================= -->
+  <!-- Joint 5 = Tool Yaw (Lite J4) -->
+  <!-- Lite spec: -145 to +145      -->
+  <!-- ========================= -->
+  <xacro:property name="joint_5" value="joint_5" />
+  <xacro:property name="joint_5_type" value="revolute" />
+  <xacro:property name="joint_5_axis_xyz" value="0 0 1" />
+  <xacro:property name="joint_5_origin_xyz" value="${link_4_length} 0 0" />
+  <xacro:property name="joint_5_origin_rpy" value="0 0 0" />
+  <xacro:property name="joint_5_lower_limit" value="${-145/180*J_PI}" />
+  <xacro:property name="joint_5_upper_limit" value="${ 145/180*J_PI}" />
+  <xacro:property name="joint_5_base_origin_xyz"
+                  value="${-1*(link_2_length*sin(joint_2_offset)+link_3_length*cos(joint_2_offset+joint_3_offset)+link_4_length) + mesh_alignment_x} 0 ${link_2_length-1*(link_2_length*cos(joint_2_offset)+link_3_length*sin(joint_2_offset+joint_3_offset))}" />
+  <xacro:property name="joint_5_base_origin_rpy" value="0 0 0" />
+
+  <!-- ========================= -->
+  <!-- Macro: magician (lite)     -->
+  <!-- ========================= -->
+  <xacro:macro name="magician" params="base_parent prefix:=magician">
+
+    <xacro:dobot_armlink link_name="${prefix}_base_link" link_mesh="${link_base_mesh}"
+                         base_origin_xyz="0 0 0" base_origin_rpy="0 0 0" />
+
+    <xacro:dobot_armjoint
+      joint_name="${prefix}_joint_base"
+      type="${joint_base_type}"
+      parent="${base_parent}"
+      child="${prefix}_base_link"
+      joint_axis_xyz="${joint_base_axis_xyz}"
+      joint_origin_xyz="${joint_base_origin_xyz}"
+      joint_origin_rpy="${joint_base_origin_rpy}"
+      joint_lower_limit="0.0"
+      joint_upper_limit="0.0"
+      fixed="true" />
+
+    <xacro:dobot_armlink link_name="${prefix}_link_1" link_mesh="${link_1_mesh}"
+                         base_origin_xyz="0 0 0" base_origin_rpy="0 0 0" />
+    <xacro:dobot_armjoint
+      joint_name="${prefix}_joint_1"
+      type="${joint_1_type}"
+      parent="${prefix}_base_link"
+      child="${prefix}_link_1"
+      joint_axis_xyz="${joint_1_axis_xyz}"
+      joint_origin_xyz="${joint_1_origin_xyz}"
+      joint_origin_rpy="${joint_1_origin_rpy}"
+      joint_lower_limit="${joint_1_lower_limit}"
+      joint_upper_limit="${joint_1_upper_limit}" />
+
+    <xacro:dobot_armlink link_name="${prefix}_link_2" link_mesh="${link_2_mesh}"
+                         base_origin_xyz="${joint_2_base_origin_xyz}"
+                         base_origin_rpy="${joint_2_base_origin_rpy}" />
+    <xacro:dobot_armjoint
+      joint_name="${prefix}_joint_2"
+      type="${joint_2_type}"
+      parent="${prefix}_link_1"
+      child="${prefix}_link_2"
+      joint_axis_xyz="${joint_2_axis_xyz}"
+      joint_origin_xyz="${joint_2_origin_xyz}"
+      joint_origin_rpy="${joint_2_origin_rpy}"
+      joint_lower_limit="${joint_2_lower_limit}"
+      joint_upper_limit="${joint_2_upper_limit}" />
+
+    <xacro:dobot_armlink link_name="${prefix}_link_3" link_mesh="${link_3_mesh}"
+                         base_origin_xyz="${joint_3_base_origin_xyz}"
+                         base_origin_rpy="${joint_3_base_origin_rpy}" />
+    <xacro:dobot_armjoint
+      joint_name="${prefix}_joint_3"
+      type="${joint_3_type}"
+      parent="${prefix}_link_2"
+      child="${prefix}_link_3"
+      joint_axis_xyz="${joint_3_axis_xyz}"
+      joint_origin_xyz="${joint_3_origin_xyz}"
+      joint_origin_rpy="${joint_3_origin_rpy}"
+      joint_lower_limit="${joint_3_lower_limit}"
+      joint_upper_limit="${joint_3_upper_limit}" />
+
+    <!-- MIMIC 1: virtual link mirrors joint_2 (rear arm compensation) -->
+    <xacro:dobot_mimiclink link_name="${prefix}_link_virtual"
+                           base_origin_xyz="${joint_4_base_origin_xyz}"
+                           base_origin_rpy="${joint_4_base_origin_rpy}" />
+    <xacro:dobot_armjoint_mimic
+      joint_name="${prefix}_joint_mimic_1"
+      type="${joint_4_type}"
+      parent="${prefix}_link_3"
+      child="${prefix}_link_virtual"
+      joint_axis_xyz="${joint_4_axis_xyz}"
+      joint_origin_xyz="${joint_4_origin_xyz}"
+      joint_origin_rpy="${joint_4_origin_rpy}"
+      joint_lower_limit="${joint_4_lower_limit}"
+      joint_upper_limit="${joint_4_upper_limit}"
+      ref_joint="${prefix}_joint_2" />
+
+    <xacro:if value="${DOF_property == 4}">
+
+      <xacro:dobot_armlink link_name="${prefix}_link_4" link_mesh="magicianLink4"
+                           base_origin_xyz="${joint_4_base_origin_xyz}"
+                           base_origin_rpy="${joint_4_base_origin_rpy}" />
+
+      <!-- MIMIC 2: link_4 mirrors joint_3 (forearm compensation) -->
+      <xacro:dobot_armjoint_mimic
+        joint_name="${prefix}_joint_mimic_2"
+        type="${joint_4_type}"
+        parent="${prefix}_link_virtual"
+        child="${prefix}_link_4"
+        joint_axis_xyz="${joint_4_axis_xyz}"
+        joint_origin_xyz="0 0 0"
+        joint_origin_rpy="${joint_4_origin_rpy}"
+        joint_lower_limit="${joint_4_lower_limit}"
+        joint_upper_limit="${joint_4_upper_limit}"
+        ref_joint="${prefix}_joint_3" />
+
+      <!-- Tool joint uses joint_5 limits (Lite J4) -->
+      <xacro:if value="${tool_property == 'gripper'}">
+        <xacro:dobot_armlink link_name="${prefix}_link_gripper_core" link_mesh="gripper_core"
+                             base_origin_xyz="${-1*(link_2_length*sin(joint_2_offset)+link_3_length*cos(joint_2_offset+joint_3_offset)+link_4_length) + mesh_alignment_x} 0 ${link_2_length-1*(link_2_length*cos(joint_2_offset)+link_3_length*sin(joint_2_offset+joint_3_offset))}"
+                             base_origin_rpy="${joint_5_base_origin_rpy}" />
+        <xacro:dobot_armjoint
+          joint_name="${prefix}_joint_4"
+          type="${joint_5_type}"
+          parent="${prefix}_link_4"
+          child="${prefix}_link_gripper_core"
+          joint_axis_xyz="${joint_5_axis_xyz}"
+          joint_origin_xyz="${end_effector_length} 0 0"
+          joint_origin_rpy="${joint_5_origin_rpy}"
+          joint_lower_limit="${joint_5_lower_limit}"
+          joint_upper_limit="${joint_5_upper_limit}" />
+      </xacro:if>
+
+    </xacro:if>
+
+  </xacro:macro>
+
+</root>
